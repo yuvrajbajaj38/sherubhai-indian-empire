@@ -35,7 +35,38 @@ function building(x,z,w,d,h,color,label){const g=new THREE.Group();g.position.se
 building(-22,-24,24,20,13,0xe1c7a0,'SHERU MANSION');building(22,-24,22,18,10,0xc6b49b,'CITY MALL');building(-22,24,20,17,8,0xd7c8a8,'VILLAGE MARKET');building(22,24,20,18,12,0xb8c5c8,'HOTEL');
 function roadSign(x,z,text){const g=new THREE.Group();g.position.set(x,0,z);box(g,0,2,0,.18,4,.18,mat(0x55585a));box(g,0,3.4,0,6,.9,.18,mat(0x1c5c43));const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText(text,256,82);const t=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(5.8,.8),new THREE.MeshBasicMaterial({map:t,transparent:true}));m.position.set(0,3.4,.11);g.add(m);scene.add(g)}
 roadSign(-7,8,'LUDHIANA  ·  PUNJAB');roadSign(7,-8,'CHANDIGARH  →');roadSign(-48,-8,'FAZILKA  ←');roadSign(48,8,'DELHI  →');
-function makeLion(name,coat=fur,outfit=white,accent=gold){const g=new THREE.Group();const body=sphere(g,0,1.35,0,.52,.72,.35,coat);const legs=[];for(const x of [-.32,.32])for(const z of [-.22,.22]){const l=box(g,x,.55,z,.2,.8,.22,outfit);legs.push(l)}sphere(g,0,2.35,0,.55,.58,.48,mane);sphere(g,0,2.42,.05,.4,.43,.38,coat);sphere(g,0,2.15,.39,.32,.2,.22,fur);sphere(g,0,2.17,.56,.12,.08,.08,black);for(const x of [-.2,.2]){sphere(g,x,2.62,.35,.12,.1,.07,black);sphere(g,x,2.62,.405,.04,.04,.025,white)}sphere(g,-.48,2.4,0,.17,.2,.16,mane);sphere(g,.48,2.4,0,.17,.2,.16,mane);box(g,0,1.65,.36,.74,.7,.08,outfit);const chain=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),accent);chain.position.set(0,1.83,.33);chain.rotation.x=Math.PI/2;g.add(chain);sphere(g,0,1.46,.42,.09,.13,.04,accent);return g}
+function ellipsoid(parent,x,y,z,sx,sy,sz,material,segments=28){const o=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(16,segments/2)),material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cylinder(parent,x,y,z,rt,rb,h,material){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,24),material);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function makeLion(name,coat=fur,outfit=white,accent=gold){
+ const g=new THREE.Group(), isCub=name.toLowerCase().includes('chhota'), isDadi=name.toLowerCase().includes('dadi'), isMother=name.toLowerCase().includes('mother'), isSister=name.toLowerCase().includes('sister');
+ const scale=isCub?.68:isDadi?.88:isMother?.94:isSister?.9:1;
+ const maneMat=mat(isCub?0xe8d7bd:0xf0dfc4,.92),faceMat=mat(0xf5ead8,.95),muzzleMat=mat(0xfff8ec,.98),noseMat=mat(0x392b2b,.55);
+ // Broad body, shoulders and articulated legs
+ ellipsoid(g,0,1.38,0,.58,.72,.36,coat);
+ ellipsoid(g,0,1.62,.02,.68,.55,.4,outfit);
+ const legs=[];
+ for(const x of [-.29,.29]){const leg=new THREE.Group();leg.position.set(x,1.05,0);g.add(leg);cylinder(leg,0,-.25,0,.16,.19,.5,outfit);cylinder(leg,0,-.53,.03,.14,.15,.22,black);ellipsoid(leg,0,-.65,.12,.19,.09,.28,black);legs.push(leg)}
+ for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.58,1.8,0);arm.rotation.z=side*.16;g.add(arm);cylinder(arm,0,-.3,0,.15,.19,.58,outfit);cylinder(arm,0,-.61,.02,.145,.14,.13,white);ellipsoid(arm,0,-.73,.04,.14,.15,.14,faceMat)}
+ // Signature layered ivory mane
+ ellipsoid(g,0,2.62,0,.78,.86,.62,maneMat,36);
+ for(let i=0;i<22;i++){const a=i*Math.PI*2/22;const tuft=ellipsoid(g,Math.sin(a)*.69,2.62+Math.cos(a)*.72,.02,.2,.34,.27,maneMat,24);tuft.rotation.z=-a*.55}
+ ellipsoid(g,0,2.7,.4,.48,.53,.38,faceMat,36);
+ for(const side of [-1,1]){ellipsoid(g,side*.54,2.96,.12,.23,.25,.2,maneMat);ellipsoid(g,side*.54,2.96,.27,.12,.14,.045,mat(0xb98479));ellipsoid(g,side*.2,2.53,.69,.22,.16,.12,muzzleMat);ellipsoid(g,side*.2,2.72,.74,.09,.065,.045,black)}
+ ellipsoid(g,0,2.43,.77,.28,.2,.18,muzzleMat);ellipsoid(g,0,2.58,.9,.12,.085,.075,noseMat);
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.13,.018,8,24,Math.PI),black);smile.position.set(0,2.37,.89);smile.rotation.z=Math.PI;g.add(smile);
+ // Black aviator glasses with reflective lenses
+ for(const side of [-1,1]){const lens=ellipsoid(g,side*.205,2.8,.84,.205,.135,.055,black,24);lens.rotation.z=side*.08;ellipsoid(g,side*.205,2.8,.89,.15,.09,.012,mat(0x283847,.18,.4),20);const brow=box(g,side*.205,2.95,.83,.39,.055,.07,black);brow.rotation.z=side*.08}
+ box(g,0,2.81,.88,.12,.045,.06,gold);
+ // Tailored jacket, shirt, lapels, gold buttons and chain
+ ellipsoid(g,0,1.78,.4,.43,.56,.1,outfit);ellipsoid(g,0,1.8,.49,.18,.43,.035,white);
+ for(const side of [-1,1]){const sh=new THREE.Shape();sh.moveTo(side*.28,.25);sh.lineTo(side*.02,.34);sh.lineTo(side*.12,-.15);sh.lineTo(side*.31,.02);sh.closePath();const lapel=new THREE.Mesh(new THREE.ShapeGeometry(sh),mat(0xfaf8f1));lapel.position.set(0,1.92,.52);g.add(lapel)}
+ for(let y=1.58;y<1.92;y+=.13)ellipsoid(g,.075,y,.54,.025,.025,.018,gold,12);
+ const chain=new THREE.Mesh(new THREE.TorusGeometry(.39,.035,10,48,Math.PI),gold);chain.position.set(0,1.99,.42);chain.rotation.x=Math.PI;g.add(chain);ellipsoid(g,0,1.6,.53,.09,.13,.045,gold);
+ if(isDadi){const sari=ellipsoid(g,0,1.35,.08,.65,.72,.43,outfit);sari.rotation.z=-.08;const shawl=ellipsoid(g,-.27,1.77,.36,.22,.62,.12,outfit);shawl.rotation.z=-.35;const rimMat=mat(0x33251e,.3);for(const side of [-1,1]){const rim=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,8,24),rimMat);rim.position.set(side*.2,2.8,.92);g.add(rim)}box(g,0,2.8,.93,.12,.025,.025,gold)}
+ else if(isMother||isSister){const skirt=new THREE.Mesh(new THREE.ConeGeometry(.67,.98,32,1,true),outfit);skirt.position.y=.88;skirt.castShadow=true;g.add(skirt);for(let y=.55;y<1.35;y+=.22){const trim=new THREE.Mesh(new THREE.TorusGeometry(.42+(1.35-y)*.2,.018,6,32),gold);trim.position.y=y;g.add(trim)}ellipsoid(g,0,1.66,.02,.59,.4,.34,outfit);ellipsoid(g,0,2.04,-.03,.55,.12,.4,outfit)}
+ else if(isCub){ellipsoid(g,0,1.46,.38,.4,.43,.1,black);for(let y=1.43;y<1.72;y+=.12)ellipsoid(g,.055,y,.5,.025,.025,.02,gold,12);ellipsoid(g,0,1.94,.45,.2,.025,.025,gold)}
+ g.scale.setScalar(scale);g.userData.legs=legs;g.userData.characterName=name;return g;
+}
 const sheru=makeLion('Sheru');sheru.position.set(-4,0,6);scene.add(sheru);
 function npc(name,x,z,coat,clothes){const n=makeLion(name,coat,clothes);n.position.set(x,0,z);scene.add(n);return n}
 const dadi=npc('Dadi',-9,7,fur,purple),mother=npc('Mother',-12,8,fur,pink),sister=npc('Sister',-15,7,fur,red),chhota=npc('Chhota Sheru',-7,4,fur,black);chhota.scale.setScalar(.66);dadi.scale.setScalar(.82);mother.scale.setScalar(.88);sister.scale.setScalar(.84);
