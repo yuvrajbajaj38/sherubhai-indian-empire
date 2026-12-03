@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sheru Bhai: The Indian Empire v0.4.1</title>
+<title>Sheru Bhai: The Indian Empire v0.6.0</title>
 <style>
 :root{--g:#f5c542}*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#15110d;color:#fff;font-family:system-ui,sans-serif}
 canvas{display:block}.pill{background:#000b;border:1px solid var(--g);border-radius:18px;padding:5px 10px;color:var(--g);font-weight:700;font-size:13px}
 #top{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;padding:8px;display:flex;gap:6px;justify-content:space-between;pointer-events:none}
 #mm{position:fixed;top:44px;left:8px;border:2px solid var(--g);border-radius:50%;background:#0a2a1a}
-#mis{position:fixed;top:44px;right:8px;max-width:46%;font-size:12px;background:#000a;padding:6px 8px;border-radius:8px}
+#navHud{position:fixed;top:44px;left:50%;transform:translateX(-50%);max-width:42%;font-size:11px;background:#071a22dd;border:1px solid #f5c542;padding:6px 9px;border-radius:9px;text-align:center;pointer-events:none;z-index:2}\n#mis{position:fixed;top:44px;right:8px;max-width:46%;font-size:12px;background:#000a;padding:6px 8px;border-radius:8px}
 .b{position:fixed;width:58px;height:58px;border-radius:50%;background:#000b;border:2px solid var(--g);color:var(--g);font-weight:700;font-size:11px}
 #joy{position:fixed;left:20px;bottom:calc(26px + env(safe-area-inset-bottom,0));width:120px;height:120px;border-radius:50%;background:#0006;border:2px solid #fff5}
 #kn{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--g)}
@@ -37,8 +37,8 @@ canvas{display:block}.pill{background:#000b;border:1px solid var(--g);border-rad
 .k{background:var(--g);color:#000;border:0;border-radius:9px;padding:9px 12px;font-weight:700;margin:3px 3px 0 0}
 .c{background:#221a12;border-radius:9px;padding:8px;margin:5px 0;font-size:13px}
 </style></head><body>
-<div id="top"><span class="pill">&#8377; &infin; Unlimited</span><span class="pill" id="loc">Ludhiana</span></div>
-<canvas id="mm" width="110" height="110"></canvas><div id="mis"></div><div id="hint" style="position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:#0009;border:1px solid #f5c542;border-radius:12px;padding:5px 9px;font-size:10px;color:#fff;pointer-events:none">WASD / joystick · E interact · P phone · C cockpit · drag screen to rotate camera</div>
+<div id="top"><span class="pill">&#8377; &infin; Unlimited</span><span class="pill" id="loc">Ludhiana</span><span class="pill">v0.6.0</span></div>
+<canvas id="mm" width="110" height="110"></canvas><div id="mis"></div><div id="navHud">FREE ROAM · No destination set</div><div id="hint" style="position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:#0009;border:1px solid #f5c542;border-radius:12px;padding:5px 9px;font-size:10px;color:#fff;pointer-events:none">WASD / joystick · E interact · P phone · C cockpit · drag screen to rotate camera</div>
 <div id="joy"><div id="kn"></div></div>
 <button class="b" id="bE" style="right:16px;bottom:120px">E</button><button class="b" id="bJ" style="right:84px;bottom:42px">JUMP/<br>BRAKE</button>
 <button class="b" id="bR" style="right:16px;bottom:40px">RUN</button><button class="b" id="bP" style="right:16px;bottom:190px">PHONE</button>
@@ -50,18 +50,23 @@ canvas{display:block}.pill{background:#000b;border:1px solid var(--g);border-rad
 (function(){
 var $=function(i){return document.getElementById(i)};
 // ---------- state / save ----------
-var S={followers:1200,subs:340,views:5200,earn:0,owned:['Sheru GT'],car:0,guards:2,convoy:1,mood:50,done:{},posts:[],items:[],chat:{}};
+var S={followers:1200,subs:340,views:5200,earn:0,owned:['Sheru GT'],car:0,guards:2,convoy:1,mood:50,done:{},posts:[],items:[],chat:{},businesses:{},businessBank:0,businessLifetime:0,crops:[null,null,null,null,null,null],harvests:0,seeds:6,carTune:{},carPaint:{},missionRewards:0,waypoint:null,missionActive:false,missionIndex:0,skippedMissions:[]};
 try{var sv=JSON.parse(localStorage.getItem('sb2')||'null');if(sv)for(var k in sv)S[k]=sv[k]}catch(e){}
+if(!Array.isArray(S.crops))S.crops=[null,null,null,null,null,null];
+while(S.crops.length<6)S.crops.push(null);
+if(typeof S.harvests!=='number')S.harvests=0;if(typeof S.seeds!=='number')S.seeds=6;
+if(!S.carTune)S.carTune={};if(!S.carPaint)S.carPaint={};if(!Array.isArray(S.skippedMissions))S.skippedMissions=[];
 function save(){try{localStorage.setItem('sb2',JSON.stringify(S))}catch(e){}}
 // ---------- world (schematic Punjab; NOT to real scale) ----------
-var CITIES=[['Ludhiana',0,0],['Jalandhar',-30,-110],['Amritsar',-120,-220],['Chandigarh',170,-40],['Patiala',150,70],['Bathinda',-20,170],['Moga',-70,60],['Fazilka',-170,260],['Firozpur',-170,110],['Hoshiarpur',80,-150],['Pathankot',60,-300],['Sangrur',70,110],['Kapurthala',-70,-150]];
-var sc=new THREE.Scene();sc.background=new THREE.Color(0x87ceeb);sc.fog=new THREE.Fog(0x87ceeb,80,380);
-var cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,600);
+var CITIES=[['Ludhiana',0,0],['Jalandhar',-30,-110],['Amritsar',-120,-220],['Chandigarh',170,-40],['Patiala',150,70],['Bathinda',-20,170],['Moga',-70,60],['Fazilka',-170,260],['Firozpur',-170,110],['Hoshiarpur',80,-150],['Pathankot',60,-300],['Sangrur',70,110],['Kapurthala',-70,-150],['Barnala',5,145],['Muktsar',-115,205],['Gurdaspur',35,-260],['Rupnagar',145,-105],['Khanna',35,-35],['Abohar',-210,235]];
+var sc=new THREE.Scene();sc.background=new THREE.Color(0x87ceeb);sc.fog=new THREE.Fog(0x87ceeb,120,620);
+var skyDay=new THREE.Color(0x87ceeb),skyNight=new THREE.Color(0x101b36),sunsetSky=new THREE.Color(0xe58b62);
+var cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1100);
 var rd=new THREE.WebGLRenderer({antialias:true});rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.setSize(innerWidth,innerHeight);document.body.appendChild(rd.domElement);
 sc.add(new THREE.HemisphereLight(0xffffff,0x667744,.85));var sun=new THREE.DirectionalLight(0xfff0cc,.8);sun.position.set(40,80,30);sc.add(sun);
 function M(c,m){return new THREE.MeshStandardMaterial({color:c,metalness:m||0,roughness:.55})}
 function bx(w,h,d,c,x,y,z,m){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,m));o.position.set(x,y,z);sc.add(o);return o}
-var gr=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),M(0x6aa84f));gr.rotation.x=-Math.PI/2;sc.add(gr);
+var gr=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),M(0x6aa84f));gr.rotation.x=-Math.PI/2;sc.add(gr);
 var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
 // farm fields
 for(var i=0;i<70;i++){var f=bx(30+rnd()*30,.05,30+rnd()*30,rnd()>.5?0xd9b84a:0x4f9a3a,(rnd()-.5)*700,.03,(rnd()-.3)*700)}
@@ -69,6 +74,7 @@ for(var i=0;i<70;i++){var f=bx(30+rnd()*30,.05,30+rnd()*30,rnd()>.5?0xd9b84a:0x4
 var ORDER=[0,6,8,7,5,11,4,3,9,1,12,2,10];
 function road(a,b){var dx=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dz),r=bx(7,.06,l,0x333333,(a[1]+b[1])/2,.06,(a[2]+b[2])/2);r.rotation.y=Math.atan2(dx,dz)}
 for(var i=0;i<ORDER.length-1;i++)road(CITIES[ORDER[i]],CITIES[ORDER[i+1]]);road(CITIES[0],CITIES[11]);road(CITIES[0],CITIES[1]);road(CITIES[0],CITIES[4]);
+for(var ci2=13;ci2<CITIES.length;ci2++){var best=0,bd=1e9;for(var cj=0;cj<13;cj++){var dd=Math.hypot(CITIES[ci2][1]-CITIES[cj][1],CITIES[ci2][2]-CITIES[cj][2]);if(dd<bd){bd=dd;best=cj}}road(CITIES[best],CITIES[ci2]);}
 // buildings (instanced)
 var cityColliders=[],N=CITIES.length*40,im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff}),N),dm=new THREE.Object3D(),ix=0,cols=[0xe8d9b5,0xd7b89a,0xc9c9c9,0xf0e0e0,0xb7c9d9];
 CITIES.forEach(function(c,ci){for(var j=0;j<40;j++){var a=rnd()*6.28,r=14+rnd()*34,h=3+rnd()*(ci<4?22:9),w=4+rnd()*6;dm.position.set(c[1]+Math.cos(a)*r,h/2,c[2]+Math.sin(a)*r);dm.scale.set(w,h,w);dm.updateMatrix();cityColliders.push({x:dm.position.x,z:dm.position.z,hx:w*.58,hz:w*.58});im.setMatrixAt(ix,dm.matrix);im.setColorAt(ix,new THREE.Color(cols[Math.floor(rnd()*5)]));ix++}
@@ -76,32 +82,233 @@ CITIES.forEach(function(c,ci){for(var j=0;j<40;j++){var a=rnd()*6.28,r=14+rnd()*
  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(t)}));sp.scale.set(24,6,1);sp.position.set(c[1],34,c[2]);sc.add(sp);
  var pl=new THREE.Mesh(new THREE.CircleGeometry(12,24),M(0xcfc4a8));pl.rotation.x=-Math.PI/2;pl.position.set(c[1],.08,c[2]);sc.add(pl)});
 im.instanceMatrix.needsUpdate=true;sc.add(im);
+
+// Expanded open-world scenery: village groves, ponds, roadside lights and signboards.
+function makeTree(x,z,scale){
+ var g=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.34*scale,2.3*scale,7),M(0x76502e));
+ tr.position.y=1.15*scale;g.add(tr);
+ var crown=new THREE.Mesh(new THREE.SphereGeometry(1.35*scale,9,7),M(0x2f743c));
+ crown.position.y=2.65*scale;g.add(crown);g.position.set(x,0,z);sc.add(g);
+}
+for(var ti=0;ti<260;ti++){
+ var tx=(rnd()-.5)*1120,tz=(rnd()-.5)*1120;
+ var nearCity=CITIES.some(function(c){return Math.hypot(tx-c[1],tz-c[2])<47});
+ if(!nearCity)makeTree(tx,tz,.65+rnd()*.8);
+}
+function makePond(x,z,w,h){
+ var pond=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshStandardMaterial({color:0x3d9db5,roughness:.22,metalness:.15}));
+ pond.rotation.x=-Math.PI/2;pond.scale.set(w,h,1);pond.position.set(x,.045,z);sc.add(pond);
+ var bank=new THREE.Mesh(new THREE.RingGeometry(.94,1.08,32),M(0xb9a36c));bank.rotation.x=-Math.PI/2;bank.scale.set(w,h,1);bank.position.set(x,.035,z);sc.add(bank);
+}
+makePond(250,235,28,19);makePond(-300,-60,22,14);makePond(310,-300,25,17);
+for(var li=0;li<34;li++){
+ var lx=(rnd()-.5)*620,lz=(rnd()-.5)*620;
+ var pole=bx(.18,5,.18,0x4a4d50,lx,2.5,lz);
+ bx(1.4,.16,.5,0xf5d77a,lx,5.05,lz);
+}
+
+
+// Recognisable fictional Punjab roadside landmarks for exploration.
+function signBoard(label,x,z,rot){
+ var board=new THREE.Group(),post=bx(.22,4,.22,0x4b4032,x,2,z);
+ var panel=bx(8,2.4,.32,0x174d37,x,4.4,z);
+ var canvas=document.createElement('canvas');canvas.width=512;canvas.height=160;
+ var ctx=canvas.getContext('2d');ctx.fillStyle='#174d37';ctx.fillRect(0,0,512,160);
+ ctx.strokeStyle='#f5c542';ctx.lineWidth=9;ctx.strokeRect(7,7,498,146);
+ ctx.fillStyle='#fff';ctx.font='bold 42px sans-serif';ctx.textAlign='center';ctx.fillText(label.toUpperCase(),256,98);
+ var tex=new THREE.CanvasTexture(canvas),face=new THREE.Mesh(new THREE.PlaneGeometry(7.8,2.2),new THREE.MeshBasicMaterial({map:tex}));
+ face.position.set(x,4.4,z+.19);sc.add(face);panel.rotation.y=rot||0;
+}
+signBoard('Sheru Estate',55,35,0);signBoard('Punjab Highway',-90,-85,.2);
+signBoard('Farm & Dairy Zone',95,185,-.3);
+function landmarkTower(x,z){
+ var base=bx(5,15,5,0xd9c5a2,x,7.5,z);
+ var cap=new THREE.Mesh(new THREE.ConeGeometry(4.2,4,8),M(0xb84b36));cap.position.set(x,17,z);sc.add(cap);
+}
+landmarkTower(255,-125);landmarkTower(-265,285);
+
 // landmarks
 var dome=new THREE.Mesh(new THREE.SphereGeometry(5,16,12,0,6.28,0,1.6),M(0xf5c542,.9));dome.position.set(CITIES[2][1],3,CITIES[2][2]);sc.add(dome);bx(12,3,12,0xffffff,CITIES[2][1],1.5,CITIES[2][2]);
 // mansion + mall at Ludhiana
 bx(30,10,12,0xf0e2c4,0,5,-24);bx(34,1,13,0xb5472f,0,10.5,-24);bx(5,5,5,0x66aadd,18,2.5,-8);
+
 var MALL=bx(16,9,12,0x8888ff,-30,4.5,-20);
-// ---------- characters (STAND-INS: not final art) ----------
-function lion(s,col,gold){var g=new THREE.Group();function part(geo,c,x,y,z,par){var o=new THREE.Mesh(geo,M(c));o.position.set(x,y,z);(par||g).add(o);return o}var fur=col||0xf0dfc0,black=0x17151a;
-// stylised anthropomorphic lion body, mane, muzzle, ears and articulated limbs
-part(new THREE.SphereGeometry(.48,18,14),fur,0,1.28,0);part(new THREE.SphereGeometry(.68,20,18),gold?0xe7b95f:0xe8d7b9,0,2.02,0);
-for(var j=0;j<14;j++){var a=j*Math.PI*2/14;var m=part(new THREE.SphereGeometry(.23,10,8),gold?0xf3c66e:0xd8c7a8,Math.cos(a)*.55,2.03+Math.sin(a)*.55,.02);m.scale.set(.9,1.5,.8)}
-part(new THREE.SphereGeometry(.27,14,12),0xf7e7c9,0,1.9,.43);part(new THREE.SphereGeometry(.13,12,10),0x6b3a2a,0,2.02,.66);part(new THREE.SphereGeometry(.075,10,8),0x20151a,0,2.12,.71);
-[-1,1].forEach(function(d){part(new THREE.SphereGeometry(.19,12,10),fur,d*.48,2.42,0);part(new THREE.SphereGeometry(.105,10,8),0x9e6550,d*.48,2.43,.07);part(new THREE.SphereGeometry(.055,8,8),0x1a1518,d*.19,2.19,.53)});
-// shades and gold chain
-if(gold||s>1){part(new THREE.BoxGeometry(.72,.12,.08),black,0,2.22,.55);[-1,1].forEach(d=>part(new THREE.BoxGeometry(.3,.2,.07),black,d*.19,2.22,.57))}
-var shirt=gold?0x111116:(fur===0x7b2fbf?0x7b2fbf:fur===0xcc1f2f?0xb51e32:fur===0xa88ee0?0x873dcc:0xf0e8db);part(new THREE.CylinderGeometry(.39,.32,.62,12),shirt,0,1.23,0);
-var limbs=[];[-1,1].forEach(function(d){var arm=new THREE.Group();arm.position.set(d*.39,1.42,0);g.add(arm);part(new THREE.CylinderGeometry(.11,.13,.55,10),shirt,0,-.22,0,arm);part(new THREE.SphereGeometry(.13,10,8),fur,0,-.52,.04,arm);limbs.push(arm);var leg=new THREE.Group();leg.position.set(d*.19,.85,0);g.add(leg);part(new THREE.CylinderGeometry(.14,.13,.55,10),gold?black:shirt,0,-.22,0,leg);part(new THREE.BoxGeometry(.25,.12,.36),0x25232a,0,-.5,.08,leg);limbs.push(leg)});
-var tail=part(new THREE.CylinderGeometry(.045,.07,.85,8),fur,.38,.75,-.15);tail.rotation.z=-.8;var chain=part(new THREE.TorusGeometry(.25,.025,6,24,Math.PI),0xd6a43b,0,1.55,.24);chain.rotation.x=Math.PI/2;
-g.scale.setScalar(s);g.userData.limbs=limbs;g.userData.tail=tail;g.userData.stand=false;return g}
-var mix=[];function actor(s,col,gold,x,z,name){var a=new THREE.Group();var st=lion(s,col,gold);a.add(st);a.userData={name:name,stand:st,h:1.9*s};a.position.set(x,0,z);sc.add(a);return a}
+// Six persistent Sheru farm plots beside the mansion.
+var farmBeds=[],farmPlants=[];
+for(var fi=0;fi<6;fi++){
+ var fx=34+(fi%3)*9,fz=14+Math.floor(fi/3)*10;
+ farmBeds.push(bx(7,.22,7,0x5a3820,fx,.13,fz));
+ var crop=new THREE.Group();sc.add(crop);farmPlants.push(crop);
+ for(var ci=0;ci<5;ci++){
+  var stem=new THREE.Mesh(new THREE.CylinderGeometry(.07,.11,.7,7),M(0x3b8b37));stem.position.set((ci%3-1)*1.4,.48,(Math.floor(ci/3)-.5)*1.4);crop.add(stem);
+  var leaf=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),M(0x75b843));leaf.position.set((ci%3-1)*1.4,.82,(Math.floor(ci/3)-.5)*1.4);leaf.scale.set(1,.5,1);crop.add(leaf);
+ }
+ crop.position.set(fx,.25,fz);crop.visible=false;
+}
+
+
+// Ambient traffic: fictional civilian vehicles follow the Punjab road network.
+var trafficCars=[],trafficRoutes=[
+ [0,6,8,7,5,11,4,0],[0,1,12,2,10,9,3,0],[4,11,5,7,8,6,0,4]
+];
+function makeTrafficCar(index){
+ var g=new THREE.Group(),paint=[0xd84b3e,0x2877ad,0xe4d9b7,0x33363d,0x3a8c55,0xe0a52c][index%6];
+ var shell=new THREE.Mesh(new THREE.BoxGeometry(1.8,.55,3.5),M(paint,.35));shell.position.y=.65;g.add(shell);
+ var cabin=new THREE.Mesh(new THREE.BoxGeometry(1.45,.65,1.7),M(0x293b49,.25));cabin.position.set(0,1.18,-.25);g.add(cabin);
+ [-1,1].forEach(function(x){[-1,1].forEach(function(z){var w=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,12),M(0x141414));w.rotation.z=Math.PI/2;w.position.set(x*.94,.36,z*1.08);g.add(w)})});
+ var lamps=new THREE.Mesh(new THREE.BoxGeometry(1.25,.12,.08),M(0xfff0b5));lamps.position.set(0,.78,1.77);g.add(lamps);
+ sc.add(g);var route=trafficRoutes[index%trafficRoutes.length],seg=index%route.length;
+ trafficCars.push({mesh:g,route:route,seg:seg,t:(index*.137)%1,speed:5+index%4});
+}
+for(var tc=0;tc<9;tc++)makeTrafficCar(tc);
+function updateTraffic(dt){
+ trafficCars.forEach(function(v){
+  var a=CITIES[v.route[v.seg]],b=CITIES[v.route[(v.seg+1)%v.route.length]];
+  var dx=b[1]-a[1],dz=b[2]-a[2],len=Math.max(1,Math.hypot(dx,dz));
+  v.t+=v.speed*dt/len;
+  while(v.t>=1){v.t-=1;v.seg=(v.seg+1)%v.route.length;a=CITIES[v.route[v.seg]];b=CITIES[v.route[(v.seg+1)%v.route.length]];dx=b[1]-a[1];dz=b[2]-a[2];len=Math.max(1,Math.hypot(dx,dz))}
+  v.mesh.position.set(a[1]+dx*v.t,.02,a[2]+dz*v.t);
+  v.mesh.rotation.y=Math.atan2(dx,dz);
+ });
+}
+// Pedestrians gather around city centres and stroll along short loops.
+var walkers=[];
+for(var wi=0;wi<24;wi++){
+ var city=CITIES[wi%CITIES.length],g=new THREE.Group();
+ var torso=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,.85,7),M([0x315d91,0x9b3c31,0x447a48,0x8b6caa,0xd0a34e][wi%5]));
+ torso.position.y=.85;g.add(torso);
+ var head=new THREE.Mesh(new THREE.SphereGeometry(.25,9,8),M(0xc58e65));head.position.y=1.48;g.add(head);
+ var leg1=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,.17),M(0x242832)),leg2=leg1.clone();
+ leg1.position.set(-.12,.28,0);leg2.position.set(.12,.28,0);g.add(leg1,leg2);
+ var angle=wi*2.4,r=9+(wi%5)*2;
+ g.position.set(city[1]+Math.cos(angle)*r,0,city[2]+Math.sin(angle)*r);sc.add(g);
+ walkers.push({mesh:g,legs:[leg1,leg2],origin:new THREE.Vector3(g.position.x,0,g.position.z),phase:wi*.7,speed:.45+(wi%4)*.12,radius:2+(wi%4)});
+}
+function updateWalkers(dt){
+ walkers.forEach(function(w){
+  w.phase+=dt*w.speed;
+  w.mesh.position.x=w.origin.x+Math.cos(w.phase*.7)*w.radius;
+  w.mesh.position.z=w.origin.z+Math.sin(w.phase*.7)*w.radius;
+  w.mesh.rotation.y=-w.phase*.7;
+  w.legs[0].rotation.x=Math.sin(w.phase*4)*.38;
+  w.legs[1].rotation.x=-Math.sin(w.phase*4)*.38;
+ });
+}
+
+
+// Soft stylised clouds drift above the playable map.
+var clouds=[];
+for(var ciCloud=0;ciCloud<14;ciCloud++){
+ var cg=new THREE.Group();
+ for(var puff=0;puff<4;puff++){
+  var cl=new THREE.Mesh(new THREE.SphereGeometry(4+puff%2,10,8),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.72}));
+  cl.position.set((puff-1.5)*3,Math.sin(puff)*1.2,(puff%2)*2);cl.scale.y=.55;cg.add(cl);
+ }
+ cg.position.set((rnd()-.5)*850,65+rnd()*28,(rnd()-.5)*850);sc.add(cg);
+ clouds.push({mesh:cg,speed:1.2+rnd()*1.8});
+}
+function updateClouds(dt){
+ clouds.forEach(function(c){c.mesh.position.x+=c.speed*dt;if(c.mesh.position.x>520)c.mesh.position.x=-520});
+}
+
+// ---------- Sheru family: detailed procedural 3D character models ----------
+function lion(s,col,gold){
+ var g=new THREE.Group(),fur=col||0xf1e4ce,black=0x17151a,role=gold?'chota':fur===0x7b2fbf?'dadi':fur===0xcc1f2f?'mother':fur===0xa88ee0?'sister':'sheru';
+ var cfg={
+ sheru:{coat:0xf3eee5,mane:0xe8d6b6,skin:0xf1dfc4,hair:0xe8d6b6,trim:0xc89a35},
+ chota:{coat:0x15151b,mane:0xd8a84f,skin:0xe7bd7d,hair:0xd8a84f,trim:0xd9a72e},
+ dadi:{coat:0x702b91,mane:0xbab5b1,skin:0xbcb5ae,hair:0xbab5b1,trim:0xe3b94d},
+ mother:{coat:0xb51d32,mane:0xd9a45c,skin:0xe7bd86,hair:0xd9a45c,trim:0xe8bd55},
+ sister:{coat:0x873dcc,mane:0xf0a4bd,skin:0xf2b9c9,hair:0xf0a4bd,trim:0xf3c75a}
+ }[role];
+ var mat={};function M(c,rough){var k=c+'_'+(rough||0);return mat[k]||(mat[k]=new THREE.MeshStandardMaterial({color:c,roughness:(rough===undefined?0.78:rough),metalness:c===cfg.trim?.35:0}))}
+ function part(geo,c,x,y,z,par,rx,ry,rz){var o=new THREE.Mesh(geo,M(c));o.position.set(x,y,z);if(rx)o.rotation.x=rx;if(ry)o.rotation.y=ry;if(rz)o.rotation.z=rz;(par||g).add(o);o.castShadow=true;o.receiveShadow=true;return o}
+ function ball(c,x,y,z,sx,sy,sz,par){var o=part(new THREE.SphereGeometry(1,16,12),c,x,y,z,par);o.scale.set(sx,sy,sz);return o}
+ // body and neck
+ ball(cfg.skin,0,1.43,0,.43,.52,.31);
+ part(new THREE.CylinderGeometry(.23,.29,.3,14),cfg.skin,0,1.79,0);
+ // head + layered mane silhouette
+ ball(cfg.mane,0,2.25,0,.59,.68,.43);
+ for(var n=0;n<18;n++){var an=n*Math.PI*2/18;var tuft=ball(cfg.mane,Math.cos(an)*.49,2.25+Math.sin(an)*.54,.015,.19,.31,.19);tuft.rotation.z=an}
+ // forehead crest tufts
+ for(var q=0;q<5;q++){var t=ball(cfg.hair,(q-2)*.13,2.82-Math.abs(q-2)*.035,.17,.12,.22,.12);t.rotation.z=(q-2)*-.22}
+ // muzzle cheeks, nose, mouth
+ ball(cfg.skin,-.17,2.08,.38,.22,.17,.17);ball(cfg.skin,.17,2.08,.38,.22,.17,.17);
+ ball(0xf7e8d8,0,2.02,.49,.22,.14,.13);
+ ball(0x302027,0,2.13,.57,.09,.065,.07);
+ part(new THREE.SphereGeometry(.035,8,8),0x302027,0,1.99,.59);
+ // ears
+ [-1,1].forEach(function(d){ball(cfg.mane,d*.49,2.58,0,.2,.23,.13);ball(role==='sister'?0xe78eae:0x9c6b63,d*.49,2.59,.095,.115,.14,.045)});
+ // eyes and brows
+ [-1,1].forEach(function(d){ball(0xfff3dc,d*.205,2.34,.39,.105,.09,.055);ball(0x30231f,d*.205,2.34,.445,.043,.06,.025);ball(0x33251f,d*.205,2.47,.405,.12,.035,.04)});
+ // signature sunglasses for male lions; Dadi glasses
+ if(role==='sheru'||role==='chota'){
+  part(new THREE.BoxGeometry(.31,.16,.075),black,-.19,2.35,.45);part(new THREE.BoxGeometry(.31,.16,.075),black,.19,2.35,.45);part(new THREE.BoxGeometry(.13,.045,.07),cfg.trim,0,2.37,.46);
+  part(new THREE.BoxGeometry(.13,.035,.055),black,0,2.36,.46);
+ }else if(role==='dadi'){
+  [-1,1].forEach(function(d){var frame=part(new THREE.TorusGeometry(.105,.018,6,16),cfg.trim,d*.2,2.34,.45);frame.scale.y=.82});
+  part(new THREE.BoxGeometry(.12,.025,.025),cfg.trim,0,2.35,.45);
+ }
+ // hair / mane variations: longer shoulder hair on Dadi, tied-back Mummy, wavy shoulder hair Sister
+ if(role==='dadi'||role==='mother'||role==='sister'){
+  var hc=cfg.hair;
+  if(role==='dadi'){ball(hc,0,2.42,-.32,.49,.64,.22);[-1,1].forEach(function(d){ball(hc,d*.48,1.92,-.12,.18,.42,.17)})}
+  if(role==='mother'){ball(hc,0,2.66,-.31,.36,.31,.23);ball(hc,.27,2.42,-.27,.19,.49,.18);ball(hc,.38,2.05,-.2,.16,.28,.16);ball(hc,0,2.9,-.12,.19,.16,.17)}
+  if(role==='sister'){ball(hc,0,2.46,-.3,.47,.56,.22);[-1,1].forEach(function(d){for(var z=0;z<4;z++)ball(hc,d*(.4+z*.018),2.27-z*.17,-.14,.13,.2,.14)})}
+ }
+ // torso outfit
+ part(new THREE.CylinderGeometry(.36,.42,.67,16),cfg.coat,0,1.31,0);
+ ball(cfg.coat,0,1.66,.01,.38,.22,.31);
+ // outfit-specific tailoring and decorative borders
+ if(role==='sheru'){
+  part(new THREE.BoxGeometry(.18,.57,.035),0xffffff,0,1.34,.34);
+  [-1,1].forEach(function(d){part(new THREE.BoxGeometry(.17,.55,.045),0xe5dfd4,d*.13,1.37,.34,undefined,0,0,d*.18)});
+  part(new THREE.BoxGeometry(.09,.28,.045),cfg.trim,0,1.47,.39);
+  ball(cfg.trim,0,1.23,.4,.045,.045,.025);ball(cfg.trim,0,1.08,.4,.045,.045,.025);
+ }else if(role==='chota'){
+  part(new THREE.BoxGeometry(.12,.55,.04),cfg.trim,0,1.34,.35);
+  [-1,1].forEach(function(d){part(new THREE.BoxGeometry(.19,.045,.04),cfg.trim,d*.18,1.56,.35)});
+ }else{
+  // sari/dress gold piping and diagonal drape
+  part(new THREE.BoxGeometry(.72,.055,.045),cfg.trim,0,1.02,.31);
+  var drape=part(new THREE.BoxGeometry(.2,.77,.055),cfg.coat,.22,1.39,.36,undefined,0,0,-.55);
+  for(var st=0;st<3;st++)part(new THREE.BoxGeometry(.025,.65,.025),cfg.trim,-.25+st*.06,1.36,.36,undefined,0,0,-.12);
+  for(var dot=0;dot<7;dot++)ball(cfg.trim,-.25+(dot%3)*.23,1.1+Math.floor(dot/3)*.19,.38,.025,.025,.018);
+ }
+ // arms with shoulder sleeves and paws
+ var limbs=[];
+ [-1,1].forEach(function(d){
+  var arm=new THREE.Group();arm.position.set(d*.4,1.56,0);g.add(arm);
+  part(new THREE.CylinderGeometry(.13,.12,.48,12),cfg.coat,0,-.2,0,arm);
+  ball(cfg.skin,0,-.47,.035,.14,.14,.13,arm);
+  if(role==='sheru'||role==='chota')part(new THREE.BoxGeometry(.14,.045,.045),cfg.trim,0,-.39,.105,arm);
+  limbs.push(arm);
+  var leg=new THREE.Group();leg.position.set(d*.19,.94,0);g.add(leg);
+  part(new THREE.CylinderGeometry(.145,.13,.53,12),role==='sheru'?0xe8e2d8:role==='chota'?black:cfg.coat,0,-.22,0,leg);
+  part(new THREE.BoxGeometry(.27,.14,.39),role==='sheru'?0xffffff:role==='chota'?0x17151a:cfg.coat,0,-.5,.1,leg);
+  part(new THREE.BoxGeometry(.28,.035,.4),cfg.trim,0,-.56,.1,leg);
+  limbs.push(leg);
+ });
+ // tail with tuft
+ var tail=part(new THREE.CylinderGeometry(.045,.065,.72,10),cfg.skin,.38,.83,-.25,undefined,0,0,-.8);
+ ball(cfg.mane,.67,1.14,-.25,.11,.16,.12);
+ // jewelry / accessories
+ if(role==='sheru'||role==='chota'){
+  var chain=part(new THREE.TorusGeometry(.28,.025,8,28,Math.PI),cfg.trim,0,1.62,.25);chain.rotation.x=Math.PI/2;
+  ball(cfg.trim,0,1.34,.39,.075,.09,.04);
+ }
+ if(role==='dadi'){part(new THREE.CylinderGeometry(.035,.035,.7,8),0x6b4a2b,.62,.43,.1);ball(cfg.trim,.62,.79,.1,.07,.07,.07)}
+ if(role==='mother'){ball(cfg.trim,-.31,1.72,.28,.045,.08,.04);ball(cfg.trim,.31,1.72,.28,.045,.08,.04)}
+ g.scale.setScalar(s);g.userData.limbs=limbs;g.userData.tail=tail;g.userData.role=role;return g
+}
+var mix=[];function actor(s,col,gold,x,z,name){var a=new THREE.Group();var st=lion(s,col,gold);a.add(st);a.userData={name:name,stand:st,h:2.9*s};a.position.set(x,0,z);sc.add(a);return a}
 var P=actor(1.15,0xf4ead6,0,0,0,'Sheru Bhai'),K=actor(.55,0x111111,1,2,2,'Chhota Sheru');
 var FAM=[actor(1,0x7b2fbf,0,-8,-14,'Dadi Ji'),actor(1.05,0xcc1f2f,0,-4,-14,'Mother'),actor(1,0xa88ee0,0,-11,-14,'Sister')];
 var loader=THREE.GLTFLoader?new THREE.GLTFLoader():null;
 function loadGLB(a,file){if(!loader)return alert('GLTFLoader unavailable');var u=URL.createObjectURL(file);loader.load(u,function(gl){var m=gl.scene,b=new THREE.Box3().setFromObject(m),h=b.max.y-b.min.y,t=a.userData.h||1.9;m.scale.setScalar(t/h);b=new THREE.Box3().setFromObject(m);m.position.y-=b.min.y;a.userData.stand.visible=false;a.add(m);a.userData.model=m;if(gl.animations.length){var mx=new THREE.AnimationMixer(m),c=gl.animations.filter(function(x){return/idle/i.test(x.name)})[0]||gl.animations[0];mx.clipAction(c).play();mix.push(mx)}alert('Loaded '+a.userData.name+' ('+gl.animations.length+' clips)')},undefined,function(){alert('Could not read GLB')})}
 // ---------- cars ----------
 var CARS=[{n:'Sheru GT',c:0xe6b422,v:52,w:2.05,l:4.6,price:0,type:'Supercar'},{n:'Sheru Royale SUV',c:0x15151a,v:38,w:2.25,l:4.9,price:0,type:'Luxury SUV'},{n:'Sheru Vortex',c:0xf2d21b,v:60,w:2,l:4.4,price:0,type:'Hypercar'},{n:'Sheru Trail X',c:0x375b37,v:32,w:2.2,l:4.7,price:0,type:'Off-road'},{n:'Sheru Sport S',c:0x982d25,v:48,w:2,l:4.5,price:0,type:'Sports'},{n:'Sheru Urban',c:0x326c9b,v:34,w:2.05,l:4.3,price:0,type:'Sedan'},{n:'Sheru Pickup',c:0x7b7770,v:30,w:2.2,l:5.1,price:0,type:'Pickup'},{n:'Sheru Tractor',c:0x2e7d32,v:16,w:2.3,l:3.8,price:0,type:'Tractor'}];
-var car=new THREE.Group(),body,cab;function buildCar(){while(car.children.length)car.remove(car.children[0]);var d=CARS[S.car],paint=M(d.c,.72);function mesh(geo,mat,x,y,z){var o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);car.add(o);return o}
+var car=new THREE.Group(),body,cab;function buildCar(){while(car.children.length)car.remove(car.children[0]);var d=CARS[S.car],paint=M(S.carPaint[S.car]||d.c,.72);function mesh(geo,mat,x,y,z){var o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);car.add(o);return o}
 // sculpted body, hood, cabin, glass and bumpers
 mesh(new THREE.BoxGeometry(d.w,.48,d.l),paint,0,.72,0);mesh(new THREE.BoxGeometry(d.w*.94,.2,d.l*.36),paint,0,.98,d.l*.29);mesh(new THREE.BoxGeometry(d.w*.96,.2,d.l*.2),paint,0,.95,-d.l*.39);
 cab=mesh(new THREE.BoxGeometry(d.w*.82,.72,d.l*.48),M(0x263644,.35),0,1.35,-.08);mesh(new THREE.BoxGeometry(d.w*.86,.09,d.l*.5),M(0x111820,.2),0,1.74,-.08);
@@ -144,9 +351,64 @@ if(P.position.distanceTo(car.position)<6){inCar=true;P.visible=false;return}
 if(P.position.distanceTo(K.position)<5){var i=Math.floor(Math.random()*REQ.length);talk('<b>Chhota Sheru:</b> '+REQ[i][0]+'<br><small>Mood '+S.mood+'/100</small><br><button class="k" onclick="ans(true,'+i+')">Haan</button><button class="k" onclick="ans(false,'+i+')">Na</button>');return}
 for(var j=0;j<FAM.length;j++)if(P.position.distanceTo(FAM[j].position)<5){var n=FAM[j].userData.name,l=LINES[n];talk('<b>'+n+':</b> '+l[Math.floor(Math.random()*l.length)]+'<br><button class="k" onclick="cl()">OK</button>');return}
 if(P.position.distanceTo(MALL.position)<14){S.done.mall=1;S.items.push('Shopping bag');talk('<b>Mall:</b> Everything is available. Unlimited funds. Shopping done!<br><button class="k" onclick="cl()">OK</button>');save()}}
+
+// ---------- empire / business management (v0.6.0) ----------
+var BIZ=[
+ {id:'dairy',name:'Sheru Dairy Farm',cost:250000,income:1800,desc:'Milk production and local delivery'},
+ {id:'mall',name:'Sheru Shopping Mall',cost:900000,income:6200,desc:'Retail stores, food court and shopping'},
+ {id:'factory',name:'Sheru Auto Factory',cost:1500000,income:11000,desc:'Build original SHERU BHAI vehicles'},
+ {id:'media',name:'Sheru Media House',cost:500000,income:4200,desc:'Reels, brand deals and video production'}
+];
+function businessScreen(){
+ var h='<div class="c"><b>Empire treasury</b><br>Bank balance: ₹'+Math.floor(S.businessBank).toLocaleString('en-IN')+'<br>Lifetime business income: ₹'+Math.floor(S.businessLifetime).toLocaleString('en-IN')+'</div>';
+ BIZ.forEach(function(b){
+  var owned=S.businesses[b.id],lv=owned?owned.level:0;
+  h+='<div class="c"><b>'+b.name+'</b><br><small>'+b.desc+'</small><br>Level: '+(lv||'Not owned')+' · Income: ₹'+(lv?b.income*lv:0)+'/min<br>';
+  if(!lv)h+='<button class="k" onclick="buyBusiness(\''+b.id+'\')">BUY ₹'+b.cost.toLocaleString('en-IN')+'</button>';
+  else h+='<button class="k" onclick="upgradeBusiness(\''+b.id+'\')">UPGRADE</button>';
+  h+='</div>';
+ });
+ h+='<button class="k" onclick="collectBusiness()">COLLECT ALL INCOME</button>';
+ return h;
+}
+window.buyBusiness=function(id){if(!S.businesses[id])S.businesses[id]={level:1};save();app('Business')};
+window.upgradeBusiness=function(id){var o=S.businesses[id];if(o){o.level=Math.min(10,o.level+1);save();app('Business')}};
+window.collectBusiness=function(){
+ var amount=Math.floor(S.businessBank);S.businessBank=0;S.earn+=amount;save();
+ talk('<b>Empire income collected!</b><br>₹'+amount.toLocaleString('en-IN')+' added to creator earnings.<br><button class="k" onclick="cl();app(\'Business\')">OK</button>');
+};
+var incomeClock=0,saveClock=0;
+function tickBusinesses(dt){
+ incomeClock+=dt;saveClock+=dt;if(incomeClock<1){if(saveClock>=10){save();saveClock=0}return}
+ var mins=incomeClock/60;incomeClock=0;
+ BIZ.forEach(function(b){var o=S.businesses[b.id];if(o){var earned=b.income*o.level*mins;S.businessBank+=earned;S.businessLifetime+=earned}});if(saveClock>=10){save();saveClock=0}
+}
+
+// ---------- farming / harvest gameplay (v0.6.0) ----------
+var CROP_GROW_MS=30000;
+function cropAge(i){var c=S.crops[i];return c?Math.max(0,Date.now()-c.plantedAt):0}
+function cropReady(i){return !!S.crops[i]&&cropAge(i)>=CROP_GROW_MS}
+function farmScreen(){
+ var h='<div class="c"><b>SHERU FARMS</b><br>Seeds: '+S.seeds+' · Total harvests: '+S.harvests+'<br>Wheat grows in 30 seconds. Return later to harvest.</div>';
+ for(var i=0;i<6;i++){
+  var c=S.crops[i],pct=c?Math.min(100,Math.floor(cropAge(i)/CROP_GROW_MS*100)):0;
+  h+='<div class="c"><b>Field '+(i+1)+'</b><br>';
+  if(!c)h+='Empty field<br><button class="k" onclick="plantCrop('+i+')">PLANT SEED</button>';
+  else if(cropReady(i))h+='Wheat is ready!<br><button class="k" onclick="harvestCrop('+i+')">HARVEST</button>';
+  else h+='Wheat growing · '+pct+'%<br><div style="height:8px;background:#111;border-radius:8px;overflow:hidden"><div style="height:8px;width:'+pct+'%;background:#75b843"></div></div><button class="k" onclick="farmScreenRefresh()">REFRESH</button>';
+  h+='</div>';
+ }
+ h+='<button class="k" onclick="buySeeds()">GET 5 SEEDS</button>';return h;
+}
+window.farmScreenRefresh=function(){app('Farm')};
+window.plantCrop=function(i){if(i<0||i>=6||S.crops[i])return;if(S.seeds<1){talk('No seeds available. <button class="k" onclick="cl();app(\'Farm\')">OK</button>');return}
+ S.seeds--;S.crops[i]={plantedAt:Date.now(),type:'Wheat'};save();syncFarmVisuals();app('Farm')};
+window.harvestCrop=function(i){if(!cropReady(i))return;S.crops[i]=null;S.harvests++;S.items.push('Wheat harvest');S.businessBank+=750;save();syncFarmVisuals();talk('<b>Harvest complete!</b><br>Wheat collected. ₹750 added to your empire treasury.<br><button class="k" onclick="cl();app(\'Farm\')">OK</button>')};
+window.buySeeds=function(){S.seeds+=5;save();app('Farm')};
+function syncFarmVisuals(){for(var i=0;i<6;i++){var c=S.crops[i],g=farmPlants[i];g.visible=!!c;if(c){var age=cropAge(i),scale=.35+.65*Math.min(1,age/CROP_GROW_MS);g.scale.setScalar(scale);g.children.forEach(function(o){o.material.color.setHex(age>=CROP_GROW_MS?0xd8b34a:0x4b9c3c)})}}}
 // ---------- phone ----------
 function tp(){var p=$('ph');if(p.style.display==='block'){p.style.display='none';return}p.style.display='block';home()}window.tp=tp;
-window.home=function(){$('ph').innerHTML='<div style="text-align:right"><button class="k" onclick="tp()">Close</button></div><h3>Sheru Phone</h3>'+['Instagram','Facebook','YouTube','WhatsApp','Bank','Garage','Security','Maps','Family','Settings'].map(function(a){return'<div class="a" onclick="app(\''+a+'\')">'+a+'</div>'}).join('')+'<p style="font-size:11px;opacity:.6">Fictional simulations only.</p>'};
+window.home=function(){$('ph').innerHTML='<div style="text-align:right"><button class="k" onclick="tp()">Close</button></div><h3>Sheru Phone</h3>'+['Instagram','Facebook','YouTube','WhatsApp','Bank','Garage','Business','Farm','Missions','Security','Maps','Family','Settings'].map(function(a){return'<div class="a" onclick="app(\''+a+'\')">'+a+'</div>'}).join('')+'<p style="font-size:11px;opacity:.6">Fictional simulations only.</p>'};
 var BK='<button class="k" onclick="home()">&larr; Home</button>';
 window.app=function(a){var h=BK+'<h3>'+a+'</h3>';
 if(a==='Instagram')h+='<div class="c">Followers <b>'+S.followers+'</b></div><button class="k" onclick="post(\'photo\')">Photo</button><button class="k" onclick="post(\'story\')">Story</button><button class="k" onclick="post(\'reel\')">Reel</button>'+S.posts.slice(-4).reverse().map(function(p){return'<div class="c">'+p+'</div>'}).join('');
@@ -154,9 +416,12 @@ if(a==='Facebook')h+='<div class="c">Friends: 842</div><button class="k" onclick
 if(a==='YouTube')h+='<div class="c">Sheru Bhai Official<br>Subs <b>'+S.subs+'</b> · Views <b>'+S.views+'</b><br>Earnings &#8377;'+Math.round(S.earn)+'<br>'+(S.subs>=1e5?'Silver Play Button!':'Silver Play Button at 100,000 subs')+'</div><button class="k" onclick="post(\'video\')">Upload video</button>';
 if(a==='WhatsApp')h+=['Raj (friend)','Family group','Gurpreet (business)'].map(function(n,i){return'<div class="c" onclick="chat('+i+')"><b>'+n+'</b><br>'+(S.chat[i]||'Tap to open')+'</div>'}).join('');
 if(a==='Bank')h+='<div class="c" style="font-size:20px">&#8377; &infin;</div><div class="c">Creator earnings: &#8377;'+Math.round(S.earn)+'</div>';
-if(a==='Garage')h+='<button class="k" onclick="openStore()">OPEN SHERU SHOWROOM</button>'+CARS.map(function(c,i){return'<div class="c"><b>'+c.n+'</b> · '+c.type+(S.car===i?' (selected)':'')+'<br><button class="k" onclick="setCar('+i+')">Select / Drive</button><button class="k" onclick="paint('+i+')">Custom paint</button></div>'}).join('');
+if(a==='Garage')h+='<button class="k" onclick="openStore()">OPEN SHERU SHOWROOM</button>'+CARS.map(function(c,i){return'<div class="c"><b>'+c.n+'</b> · '+c.type+(S.car===i?' (selected)':'')+'<br>Top speed '+(c.v+((S.carTune[i]||{}).engine||0)*8)+' km/h · '+(S.owned.indexOf(c.n)>=0?'OWNED':'AVAILABLE')+'<br><button class="k" onclick="setCar('+i+')">SELECT / DRIVE</button><button class="k" onclick="customizeCar('+i+')">CUSTOMIZE</button></div>'}).join('');
+if(a==='Business')h+=businessScreen();
+if(a==='Farm')h+=farmScreen();
+if(a==='Missions')h+=missionScreen();
 if(a==='Security')h+='<div class="c">Bodyguards: <b>'+S.guards+'</b> · Convoy cars: <b>'+S.convoy+'</b></div><button class="k" onclick="sg(\'guards\',1)">+Guard</button><button class="k" onclick="sg(\'guards\',-1)">-Guard</button><button class="k" onclick="sg(\'convoy\',1)">+Convoy</button><button class="k" onclick="sg(\'convoy\',-1)">-Convoy</button>';
-if(a==='Maps')h+='<div class="c">Schematic Punjab (not to real scale). Tap to teleport:</div>'+CITIES.map(function(c,i){return'<button class="k" onclick="tel('+i+')">'+c[0]+'</button>'}).join('');
+if(a==='Maps')h+='<div class="c">Schematic Punjab (not to real scale). Set a destination to get a live distance guide, or teleport for testing.</div>'+CITIES.map(function(c,i){return'<div class="c"><b>'+c[0]+'</b><br><button class="k" onclick="navCity('+i+')">NAVIGATE</button><button class="k" onclick="tel('+i+')">TELEPORT</button></div>'}).join('')+'<button class="k" onclick="clearNav()">CLEAR DESTINATION</button>';
 if(a==='Family')h+='<div class="c">Official Sheru Bhai family reference gallery — original supplied designs</div><div id="familyGallery">'+[['Sheru Bhai','sheru-bhai-reference.webp'],['Chhota Sheru','chota-sheru-reference.webp'],['Dadi Ji','dadi-ji-reference.webp'],['Mummy','mummy-reference.webp'],['Sister','sister-reference.webp']].map(function(x){return'<div class="familyCard"><img loading="lazy" alt="'+x[0]+' original reference sheet" src="assets/character-references/'+x[1]+'" onclick="showRef(\''+x[0]+'\',\''+x[1]+'\')"><b>'+x[0]+'</b></div>'}).join('')+'</div>';
 
 if(a==='Settings')h+='<div class="c">Load your own character GLB (replaces the stand-in)</div>'+[['Sheru',P],['Chhota',K],['Dadi',FAM[0]],['Mother',FAM[1]],['Sister',FAM[2]]].map(function(x,i){return'<div class="c">'+x[0]+' <input type="file" accept=".glb" onchange="gl('+i+',this)"></div>'}).join('');
@@ -166,25 +431,108 @@ var AC_=[P,K,FAM[0],FAM[1],FAM[2]];window.gl=function(i,el){if(el.files[0])loadG
 window.post=function(t){var n=Math.floor(Math.random()*400)+60;S.followers+=n;S.views+=n*9;S.subs+=Math.floor(n/3);S.earn+=n*.8;S.posts.push(t+': +'+n+' followers, '+Math.floor(n/4)+' comments');if(t==='reel')S.done.reel=1;save();app(t==='video'?'YouTube':t==='fb'?'Facebook':'Instagram')};
 window.chat=function(i){var R=[['Raj: Bhai party tonight?','Haan chalte hain','Kal milte hain'],['Dadi: Sab theek?','Sab badhiya','Aaj late aaunga'],['Gurpreet: Factory deal ready.','Approve','Kal baat karte hain']];$('ph').innerHTML=BK+'<h3>'+['Raj','Family','Gurpreet'][i]+'</h3><div class="c">'+R[i][0]+'</div><button class="k" onclick="rp('+i+',1)">'+R[i][1]+'</button><button class="k" onclick="rp('+i+',2)">'+R[i][2]+'</button>'};
 window.rp=function(i,j){S.chat[i]='You replied. '+(j===1?'Accepted.':'Postponed.');if(i===2&&j===1)S.items.push('Factory (business)');save();app('WhatsApp')};
-window.openStore=function(){var h=BK+'<h3>SHERU BHAI MOTOR WORLD</h3><p>Original Sheru vehicles · Unlimited in-game funds</p>'+CARS.map(function(c,i){return'<div class="c"><b>'+c.n+'</b><br><small>'+c.type+' · Top speed '+c.v+' km/h</small><br><button class="k" onclick="buyCar('+i+')">BUY / SELECT</button><button class="k" onclick="paint('+i+')">CUSTOMIZE</button></div>'}).join('');$('ph').innerHTML=h;$('ph').style.display='block'};window.buyCar=function(i){if(S.owned.indexOf(CARS[i].n)<0)S.owned.push(CARS[i].n);S.car=i;buildCar();save();openStore()};
-window.setCar=function(i){S.car=i;buildCar();save();app('Garage')};window.paint=function(i){CARS[i].c=Math.random()*0xffffff|0;if(S.car===i)buildCar();app('Garage')};
+window.openStore=function(){
+ var h=BK+'<h3>SHERU BHAI MOTOR WORLD</h3><p>Eight original vehicle classes · All vehicles unlocked in this prototype</p>';
+ CARS.forEach(function(c,i){var owned=S.owned.indexOf(c.n)>=0;h+='<div class="c"><b>'+c.n+'</b><br><small>'+c.type+' · '+c.v+' km/h · '+c.w+'m width</small><br><span>'+(owned?'IN YOUR GARAGE':'READY TO PURCHASE')+'</span><br><button class="k" onclick="buyCar('+i+')">'+(owned?'SELECT VEHICLE':'BUY VEHICLE')+'</button><button class="k" onclick="customizeCar('+i+')">CUSTOMIZE</button></div>'});
+ $('ph').innerHTML=h;$('ph').style.display='block';
+};
+window.buyCar=function(i){if(S.owned.indexOf(CARS[i].n)<0)S.owned.push(CARS[i].n);S.car=i;buildCar();save();openStore()};
+window.setCar=function(i){if(S.owned.indexOf(CARS[i].n)<0)S.owned.push(CARS[i].n);S.car=i;buildCar();save();app('Garage')};
+window.customizeCar=function(i){
+ var t=S.carTune[i]||(S.carTune[i]={engine:0,handling:0,brakes:0}),col=S.carPaint[i]||CARS[i].c;
+ var swatches=[0xffffff,0x111111,0xc62828,0x1565c0,0x1b8a4b,0xffc107,0x8e44ad,0x9e9e9e];
+ var h=BK+'<h3>'+CARS[i].n+' — CUSTOM WORKSHOP</h3><div class="c">Engine level '+t.engine+'/5 · Handling '+t.handling+'/5 · Brakes '+t.brakes+'/5</div><div class="c"><b>BODY PAINT</b><br>';
+ swatches.forEach(function(c){h+='<button class="k" style="background:#'+c.toString(16).padStart(6,'0')+';color:'+(c===0xffffff||c===0xffc107?'#111':'#fff')+'" onclick="setCarPaint('+i+','+c+')">●</button>'});
+ h+='</div><div class="c"><b>PERFORMANCE UPGRADES</b><br><button class="k" onclick="upgradeCar('+i+',\'engine\')">ENGINE +8 km/h · ₹50,000</button><button class="k" onclick="upgradeCar('+i+',\'handling\')">HANDLING · ₹35,000</button><button class="k" onclick="upgradeCar('+i+',\'brakes\')">BRAKES · ₹25,000</button></div><button class="k" onclick="app(\'Garage\')">BACK TO GARAGE</button>';
+ $('ph').innerHTML=h;$('ph').style.display='block';
+};
+window.setCarPaint=function(i,c){S.carPaint[i]=c;if(S.car===i)buildCar();save();customizeCar(i)};
+window.upgradeCar=function(i,k){var t=S.carTune[i]||(S.carTune[i]={engine:0,handling:0,brakes:0});if(t[k]>=5){talk('Upgrade level limit reached. <button class="k" onclick="cl();customizeCar('+i+')">OK</button>');return}t[k]++;if(S.car===i)buildCar();save();customizeCar(i)};
 window.sg=function(k,d){S[k]=Math.max(0,Math.min(k==='guards'?4:2,S[k]+d));save();app('Security')};
 window.tel=function(i){var c=CITIES[i],t=inCar?car:P;t.position.set(c[1]+14,0,c[2]);if(inCar)P.position.copy(car.position);tp()};
+// ---------- city navigation ----------
+window.navCity=function(i){if(i<0||i>=CITIES.length)return;S.waypoint=i;save();app('Maps')};
+window.clearNav=function(){S.waypoint=null;save();app('Maps')};
+function updateWorldLighting(){
+ var cycle=(famT/180)%1,day=Math.max(0,Math.sin(cycle*Math.PI*2)*.5+.5);
+ var dusk=Math.max(0,1-Math.abs(day-.45)*5);
+ var sky=skyDay.clone().lerp(sunsetSky,dusk*.55).lerp(skyNight,1-day);
+ sc.background.copy(sky);sc.fog.color.copy(sky);
+ sun.intensity=.12+day*.9;sun.position.set(Math.cos(cycle*6.28)*70,18+day*85,Math.sin(cycle*6.28)*70);
+}
+function updateNavigation(){
+ var el=$('navHud');
+ if(S.waypoint===null||S.waypoint===undefined){el.textContent='No destination set';return}
+ var c=CITIES[S.waypoint],d=Math.hypot(P.position.x-c[1],P.position.z-c[2]);
+ el.textContent=d<12?'ARRIVED · '+c[0]:'NAV TO '+c[0]+' · '+Math.round(d)+' m';
+}
 // ---------- calls ----------
 var FR=['Raj','Gurpreet','Simran'];function ring(){snd();var n=FR[Math.floor(Math.random()*3)];beep(700,.2);setTimeout(function(){beep(700,.2)},300);talk('<b>Incoming call: '+n+'</b><br><button class="k" onclick="cl();talk(\'<b>'+n+':</b> Bhai, party/meeting ke liye aa rahe ho?<br><button class=k onclick=cl()>OK</button>\')">Answer</button><button class="k" onclick="cl()">Reject</button>');setTimeout(ring,45000+Math.random()*40000)}
 setTimeout(ring,40000);
-// ---------- missions ----------
-var MIS=[['Talk to Chhota Sheru and grant a request',function(){return S.done.req}],['Take the car to the Ludhiana mall (press E)',function(){return S.done.mall}],['Drive to Amritsar',function(){return car.position.distanceTo(new THREE.Vector3(CITIES[2][1],0,CITIES[2][2]))<25}],['Post a reel from your phone',function(){return S.done.reel}],['Drive to Chandigarh',function(){return car.position.distanceTo(new THREE.Vector3(CITIES[3][1],0,CITIES[3][2]))<25}]];
-function mission(){for(var i=0;i<MIS.length;i++){if(S.done['m'+i])continue;if(MIS[i][1]()){S.done['m'+i]=1;save();talk('<b>Mission complete!</b><br>'+MIS[i][0]+'<br><button class="k" onclick="cl()">OK</button>');}$('mis').innerHTML='<b>Mission '+(i+1)+'/'+MIS.length+'</b><br>'+MIS[i][0];return}$('mis').innerHTML='All missions complete'}
+// ---------- missions & rewards ----------
+var MIS=[
+ ['Talk to Chhota Sheru and grant a request',function(){return !!S.done.req},5000],
+ ['Take the car to the Ludhiana mall (press E)',function(){return !!S.done.mall},5000],
+ ['Drive to Amritsar',function(){return car.position.distanceTo(new THREE.Vector3(CITIES[2][1],0,CITIES[2][2]))<25},8000],
+ ['Post a reel from your phone',function(){return !!S.done.reel},5000],
+ ['Drive to Chandigarh',function(){return car.position.distanceTo(new THREE.Vector3(CITIES[3][1],0,CITIES[3][2]))<25},8000],
+ ['Open your first empire business',function(){return Object.keys(S.businesses).length>0},10000],
+ ['Collect your first business income',function(){return S.businessLifetime>0},7000],
+ ['Harvest your first crop',function(){return S.harvests>0},6000],
+ ['Visit Jalandhar',function(){return Math.hypot(P.position.x-CITIES[1][1],P.position.z-CITIES[1][2])<28},5000],
+ ['Visit Bathinda',function(){return Math.hypot(P.position.x-CITIES[5][1],P.position.z-CITIES[5][2])<28},7000],
+ ['Visit Patiala',function(){return Math.hypot(P.position.x-CITIES[4][1],P.position.z-CITIES[4][2])<28},7000],
+ ['Publish a YouTube video',function(){return S.posts.some(function(x){return x.indexOf('video:')===0})},9000]
+];
+function missionScreen(){
+ var active=!!S.missionActive,idx=S.missionIndex||0;
+ var h='<div class="c"><b>SHERU EMPIRE MISSIONS</b><br>Missions are optional. Explore freely; nothing forces you to accept a mission.<br>Rewards earned: ₹'+Math.floor(S.missionRewards||0).toLocaleString('en-IN')+'</div>';
+ if(active&&idx<MIS.length){
+  h+='<div class="c"><b>ACTIVE MISSION</b><br>'+MIS[idx][0]+'<br>Reward ₹'+MIS[idx][2].toLocaleString('en-IN')+'</div>';
+  h+='<button class="k" onclick="stopMissions()">STOP MISSIONS / FREE ROAM</button> <button class="k" onclick="skipMission()">SKIP THIS MISSION</button>';
+ }else{
+  h+='<div class="c"><b>FREE ROAM MODE</b><br>Explore Punjab, drive, visit places, build businesses or just enjoy the world.</div>';
+  if(idx>=MIS.length)h+='<div class="c">All current missions have been completed or skipped.</div>';
+  else h+='<button class="k" onclick="startMissions()">ACCEPT NEXT MISSION</button>';
+ }
+ h+='<div class="c"><b>MISSION LIST</b><br>Completed: '+MIS.filter(function(m,i){return !!S.done['m'+i]}).length+'/'+MIS.length+' · Skipped: '+S.skippedMissions.length+'</div>';
+ MIS.forEach(function(m,i){var complete=!!S.done['m'+i],skipped=S.skippedMissions.indexOf(i)>=0;
+  h+='<div class="c"><b>'+(complete?'✓ ':skipped?'↷ ':'○ ')+(i+1)+'. '+m[0]+'</b><br><small>'+(complete?'COMPLETED':skipped?'SKIPPED':'OPTIONAL')+' · ₹'+m[2].toLocaleString('en-IN')+'</small></div>';
+ });
+ h+='<button class="k" onclick="app(\'Maps\')">OPEN PUNJAB MAP</button>';
+ return h;
+}
+window.startMissions=function(){
+ var i=S.missionIndex||0;while(i<MIS.length&&(S.done['m'+i]||S.skippedMissions.indexOf(i)>=0))i++;
+ S.missionIndex=i;S.missionActive=i<MIS.length;save();app('Missions');
+};
+window.stopMissions=function(){S.missionActive=false;save();app('Missions')};
+window.skipMission=function(){
+ var i=S.missionIndex||0;if(i<MIS.length&&!S.done['m'+i]&&S.skippedMissions.indexOf(i)<0)S.skippedMissions.push(i);
+ S.missionIndex=i+1;S.missionActive=false;save();app('Missions');
+};
+function mission(){
+ if(!S.missionActive){$('mis').innerHTML='<b>FREE ROAM MODE</b><br>No active mission · Explore anywhere';return;}
+ var i=S.missionIndex||0;
+ while(i<MIS.length&&(S.done['m'+i]||S.skippedMissions.indexOf(i)>=0))i++;
+ S.missionIndex=i;
+ if(i>=MIS.length){S.missionActive=false;$('mis').innerHTML='<b>FREE ROAM · ALL MISSIONS CLEARED</b>';return}
+ if(MIS[i][1]()){
+  S.done['m'+i]=1;S.businessBank=(S.businessBank||0)+MIS[i][2];S.missionRewards=(S.missionRewards||0)+MIS[i][2];S.missionIndex=i+1;save();
+  talk('<b>MISSION COMPLETE!</b><br>'+MIS[i][0]+'<br><b>₹'+MIS[i][2].toLocaleString('en-IN')+'</b> added to empire treasury.<br><button class="k" onclick="cl()">COLLECTED</button>');
+  S.missionActive=false;
+ }
+ $('mis').innerHTML='<b>OPTIONAL MISSION '+(i+1)+'/'+MIS.length+'</b><br>'+MIS[i][0]+'<br><small>Reward ₹'+MIS[i][2].toLocaleString('en-IN')+'</small>';
+}
 // ---------- loop ----------
 var mmc=$('mm').getContext('2d'),t0=performance.now(),famT=0;
 function nearest(p){var b=0,bd=1e9;CITIES.forEach(function(c,i){var d=Math.hypot(p.x-c[1],p.z-c[2]);if(d<bd){bd=d;b=i}});return bd<60?CITIES[b][0]:'Punjab countryside'}
-function loop(){requestAnimationFrame(loop);var dt=Math.min((performance.now()-t0)/1000,.05);t0=performance.now();famT+=dt;
+function loop(){requestAnimationFrame(loop);var dt=Math.min((performance.now()-t0)/1000,.05);t0=performance.now();famT+=dt;tickBusinesses(dt);syncFarmVisuals();updateTraffic(dt);updateWalkers(dt);updateClouds(dt);updateWorldLighting();
 function animateLion(a,phase,amount){var rig=a.userData.stand;if(!rig||!rig.userData.limbs)return;rig.userData.limbs.forEach(function(l,i){l.rotation.x=Math.sin(famT*5+phase+i*Math.PI)*amount});if(rig.userData.tail)rig.userData.tail.rotation.z=-.8+Math.sin(famT*3+phase)*.18}
 animateLion(P,0,(!inCar&&Math.hypot(joy.x,joy.y)>.12)?0.55:0.08);animateLion(K,1,0.12);FAM.forEach(function(a,i){animateLion(a,i*.8,.08)});
-var ix=inCar?steerInput:((K_.KeyD?1:0)-(K_.KeyA?1:0)+joy.x),iz=(K_.KeyS?1:0)-(K_.KeyW?1:0)+joy.y,T=CARS[S.car];
-if(inCar){var th=-iz,br=K_.Space||brake||window.brake;if(gas||window.gas)th=Math.max(th,1);spd+=th*(T.v/2.2)*dt;if(!th)spd*=Math.pow(.6,dt);if(br)spd*=Math.pow(.05,dt);var gearCap=T.v*(gear/6);spd=Math.max(-T.v*.3,Math.min(gearCap,spd));
-yaw+=-ix*Math.min(1,Math.abs(spd)/8)*1.6*dt*(spd>=0?1:-1);car.rotation.y=yaw;var nx=car.position.x+Math.sin(yaw)*spd*dt,nz=car.position.z+Math.cos(yaw)*spd*dt,blocked=false;for(var ci=0;ci<cityColliders.length;ci++){var cb=cityColliders[ci];if(Math.abs(nx-cb.x)<cb.hx+1.35&&Math.abs(nz-cb.z)<cb.hz+2.35){blocked=true;break}}if(Math.abs(nx+30)<10&&Math.abs(nz+20)<9)blocked=true;if(Math.abs(nx)<16&&Math.abs(nz+24)<8)blocked=true;if(blocked){spd*=.18}else{car.position.x=nx;car.position.z=nz}P.position.copy(car.position);camYaw+=(yaw+Math.PI-camYaw)*Math.min(1,dt*3);
+var ix=inCar?steerInput:((K_.KeyD?1:0)-(K_.KeyA?1:0)+joy.x),iz=(K_.KeyS?1:0)-(K_.KeyW?1:0)+joy.y,T=CARS[S.car],tune=S.carTune[S.car]||{engine:0,handling:0,brakes:0},topSpeed=T.v+tune.engine*8;
+if(inCar){var th=-iz,br=K_.Space||brake||window.brake;if(gas||window.gas)th=Math.max(th,1);spd+=th*(topSpeed/2.2)*dt;if(!th)spd*=Math.pow(.6,dt);if(br)spd*=Math.pow(tune.brakes?(.05+Math.max(0,5-tune.brakes)*.012):.05,dt);var gearCap=topSpeed*(gear/6);spd=Math.max(-topSpeed*.3,Math.min(gearCap,spd));
+yaw+=-ix*Math.min(1,Math.abs(spd)/8)*(1+tune.handling*.12)*1.6*dt*(spd>=0?1:-1);car.rotation.y=yaw;var nx=car.position.x+Math.sin(yaw)*spd*dt,nz=car.position.z+Math.cos(yaw)*spd*dt,blocked=false;for(var ci=0;ci<cityColliders.length;ci++){var cb=cityColliders[ci];if(Math.abs(nx-cb.x)<cb.hx+1.35&&Math.abs(nz-cb.z)<cb.hz+2.35){blocked=true;break}}if(Math.abs(nx+30)<10&&Math.abs(nz+20)<9)blocked=true;if(Math.abs(nx)<16&&Math.abs(nz+24)<8)blocked=true;if(blocked){spd*=.18}else{car.position.x=nx;car.position.z=nz}P.position.copy(car.position);camYaw+=(yaw+Math.PI-camYaw)*Math.min(1,dt*3);
 if(eg){eg.gain.value=.03;eng.frequency.value=50+Math.abs(spd)*5}}
 else{if(eg)eg.gain.value=0;var sp=(K_.ShiftLeft||run)?9:4.5,l=Math.hypot(ix,iz);if(l>.1){var a=Math.atan2(ix,iz)+camYaw+Math.PI;P.position.x+=Math.sin(a)*sp*dt*Math.min(l,1);P.position.z+=Math.cos(a)*sp*dt*Math.min(l,1);P.rotation.y=Math.atan2(Math.sin(a),Math.cos(a))}vy-=20*dt;P.position.y+=vy*dt;if(P.position.y<0){P.position.y=0;vy=0}}
 if(!inCar){var d=K.position.distanceTo(P.position);if(d>3.5){K.position.lerp(P.position,dt*(d>9?3:1.2));K.lookAt(P.position.x,0,P.position.z)}}else K.position.set(car.position.x+3,0,car.position.z);
@@ -197,8 +545,8 @@ mix.forEach(function(m){m.update(dt)});
 var cd=inCar?(cockpit?1.15:11):7;if(inCar&&cockpit){cam.position.set(car.position.x,car.position.y+2.05,car.position.z+1.25);cam.lookAt(car.position.x,car.position.y+1.35,car.position.z+9)}else{cam.position.set(P.position.x+Math.sin(camYaw)*cd,P.position.y+(inCar?5:4),P.position.z+Math.cos(camYaw)*cd);cam.lookAt(P.position.x,P.position.y+1.8,P.position.z)}
 rd.render(sc,cam);
 // hud
-$('loc').textContent=nearest(P.position)+(inCar?' · '+Math.round(Math.abs(spd)*3.6)+' km/h':'');$('bT').style.display=$('bB').style.display='none';$('bV').style.display=inCar?'block':'none';$('joy').style.display=inCar?'none':'block';$('carControls').style.display=inCar?'block':'none';$('speedRead').textContent=Math.round(Math.abs(spd)*3.6);mission();
-var m=mmc;m.clearRect(0,0,110,110);m.fillStyle='#f5c542';CITIES.forEach(function(c){m.fillRect(55+(c[1]-P.position.x)/6-2,55+(c[2]-P.position.z)/6-2,4,4)});m.fillStyle='#fff';m.beginPath();m.arc(55,55,4,0,6.3);m.fill()}
+$('loc').textContent=nearest(P.position)+(inCar?' · '+Math.round(Math.abs(spd)*3.6)+' km/h':'');$('bT').style.display=$('bB').style.display='none';$('bV').style.display=inCar?'block':'none';$('joy').style.display=inCar?'none':'block';$('carControls').style.display=inCar?'block':'none';$('speedRead').textContent=Math.round(Math.abs(spd)*3.6);mission();updateNavigation();
+var m=mmc;m.clearRect(0,0,110,110);m.fillStyle='#f5c542';CITIES.forEach(function(c){m.fillRect(55+(c[1]-P.position.x)/6-2,55+(c[2]-P.position.z)/6-2,4,4)});if(S.waypoint!==null&&S.waypoint!==undefined){var wp=CITIES[S.waypoint];m.strokeStyle='#ff5b45';m.lineWidth=2;m.beginPath();m.moveTo(55,55);m.lineTo(55+(wp[1]-P.position.x)/6,55+(wp[2]-P.position.z)/6);m.stroke();m.fillStyle='#ff5b45';m.fillRect(55+(wp[1]-P.position.x)/6-3,55+(wp[2]-P.position.z)/6-3,6,6)}m.fillStyle='#fff';m.beginPath();m.arc(55,55,4,0,6.3);m.fill()}
 addEventListener('resize',function(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();rd.setSize(innerWidth,innerHeight)});
 loop();
 })();
