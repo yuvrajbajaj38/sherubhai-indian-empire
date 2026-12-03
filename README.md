@@ -1,29 +1,22 @@
-# SHERU BHAI: THE INDIAN EMPIRE
+# SHERU BHAI: THE INDIAN EMPIRE — v0.4.1
 
-A browser-first 3D open-world life-simulator prototype built with Three.js.
-
-## Run locally
-Serve this folder with any static web server (ES modules require HTTP):
-```bash
-python -m http.server 8000
-```
-Open http://localhost:8000
+Static Three.js prototype. Open `index.html` through a local static server or deploy the project root to Vercel.
 
 ## Controls
-- WASD / Arrow keys: move
-- Shift: run
-- E: interact / enter or exit the SUV
-- On mobile: use the on-screen joystick and action buttons
-
-## Current prototype scope
-- Procedurally generated 3D courtyard/city hub
-- Sheru, Dadi, Mother, Sister and Chhota Sheru placeholder characters
-- SUV driving and simple garage colour choices
-- In-game phone mock UI with fictional Instagram/Facebook-style feeds
-- Family request choice flow
-- Punjab / North India destination selector (compact prototype hubs)
+- Walk: WASD / on-screen joystick
+- Interact / enter / exit vehicle: E / on-screen E button
+- Run: Shift / RUN
+- Jump: Space / JUMP
+- Phone: P / PHONE
+- Horn: H / HORN
+- Vehicle: pointer-angle steering wheel, hold GAS/BRAKE pedals, six selectable forward gears
+- Cockpit/rear camera: C / VIEW
+- Rotate third-person camera: drag the game view
 
 ## Important limitations
-This is an early playable prototype, not a finished GTA-scale game. The destination selector is not a true 1:1 India road network, the characters and vehicles are procedural placeholders rather than production-quality custom models, and the social apps are fictional interfaces—not connected to Instagram or Facebook. Real-world map data, original/licensed 3D assets, missions, save data, mobile optimization, testing, privacy disclosures and store compliance are future work.
+- The five supplied character images are reference sheets, shown in the in-game Family gallery. They are not rigged 3D models. The family currently uses procedural 3D stand-ins.
+- Cars are original fictional procedural meshes, not production-grade detailed vehicle models.
+- Punjab geography is schematic, not to scale. Social apps and earnings are simulations.
+- Admin backend, ad network integration, production animation/rigging, and full browser/device QA are not implemented.
 
-Use only assets and character artwork that you own or have permission to use commercially.
+See `FEATURE_STATUS.md` for the current implementation status.
